@@ -24,6 +24,7 @@
 #include <QRandomGenerator>
 #include <algorithm>
 #include <vector>
+#include "list.h"
 
 // ============================================================
 struct Node {
@@ -164,23 +165,35 @@ int* CreateArrayOfTypeWithRange(size_t size, int RangeA, int RangeB, int type) {
             printf("%d, ", mas[i]);
         }
     } else {
-        int start_pos = RangeA;
-        int sign = 1;
-        if (type == 1) {
-            sign = -1;
-            start_pos = RangeB;
-        }
-        for (int i=0; i<size; i++) {
-            if (size==2) {
-                mas[i] = RangeA + rand()%abs(RangeB-RangeA+1);
-            } else {
-                mas[i] = start_pos+sign*i*(RangeB-RangeA)/(size-1);
+        if (type == 1 || type == 2) {
+            int start_pos = RangeA;
+            int sign = 1;
+            int step = 0;
+            if (type == 1) {
+                sign = -1;
+                start_pos = RangeB;
+            }
+            for (int i=0; i<size; i++) {
+                //преобразование в инт необходимо во избежание генерации мусорных значений
+                if (type == 2 && step == rand()%5) {
+                    mas[i] = start_pos+rand()%(RangeB-RangeA);
+                } else {
+                    mas[i] = start_pos+sign*i*(RangeB-RangeA)/(int)(size-1);
+                }
+
+                printf("%d, ", mas[i]);
+            }
+        } else {
+            int unique_amount = 3+(rand()%5);
+            int *unique_mas = (int*)malloc(sizeof(int)*unique_amount);
+            for (int i=0; i<unique_amount; i++) {
+                unique_mas[i] = RangeA+rand()%(RangeB-RangeA);
+            }
+            for (int i=0; i<size; i++) {
+                mas[i] = unique_mas[rand()%unique_amount];
             }
 
-
-            printf("%d, ", mas[i]);
         }
-
     }
     return mas;
 }
@@ -194,11 +207,11 @@ void generateNewData()
     //Тут задается общее количество переменных. и генерируются данные
     const int SIZE = 16;
     int *arr = CreateArrayOfTypeWithRange(SIZE, g.genMin, g.genMax, g.arrayType);
-    buildListFromArray(g.head, arr);
-    //Инициализация состояния g
-    //    g.size     = SIZE;
-    //    g.maxValue = findMax(g.head);
-    //    if (g.maxValue < 1) g.maxValue = 1;
+    buildListFromArray(&g.head, arr, SIZE);
+    free(arr);
+    g.size     = SIZE;
+    g.maxValue = findMax(g.head);
+    if (g.maxValue < 1) g.maxValue = 1;
 }
 
 // ============================================================
@@ -509,7 +522,7 @@ public:
 
         comboAlgo = new QComboBox;
         comboAlgo->addItem("Bubble Sort");
-        comboAlgo->addItem("Your SORT!!!!!!");
+        comboAlgo->addItem("Insertion Sort");
 
 
 
@@ -624,8 +637,8 @@ private slots:
         // Разберитесь, как работает оператор switch!!!!!!!
 
         switch (g.algo) {
-        case 0: done = stepBubble();     break;
-
+            case 0: done = stepBubble();     break;
+            case 1: done = stepInsertion();
         }
 
         updateStats();
@@ -702,7 +715,7 @@ private:
     void updateStats()
     {
         // что здесь объявляем????
-        const char* names[] = {"Bubble"};
+        const char* names[] = {"Bubble", "Insertion"};
 
         statsLabel->setText(
             QString("[%1]   Сравнений: %2    Обменов: %3    Элементов: %4")
