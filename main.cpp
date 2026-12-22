@@ -49,6 +49,7 @@ struct State {
 
     int   algo;                 // 0 Bubble, 1 Your Method
 
+    //Характеристики генерации
     int   genMin;
     int   genMax;
     int   arrayType;
@@ -73,11 +74,15 @@ struct State {
     VisPhase phase;
     int      blinkLeft;         // сколько тиков мигания осталось
 
+    //сравнения и свапы
     int   comparisons;
     int   swaps;
 
+    //статус
     bool  running;
     bool  finished;
+
+    //скорость
     int   speedMs;
 };
 
@@ -89,6 +94,7 @@ State g;
 //                     Для списка
 // ============================================================
 
+//создаёт нод и возвращает его адрес
 Node* createNode(int value)
 {
     Node* n = new Node;
@@ -96,6 +102,7 @@ Node* createNode(int value)
     n->next  = nullptr;
     return n;
 }
+
 //добавление элемента со значением value в конец списка с головным элементом head
 void pushback(struct Node **head, int value) {
     struct Node *new_node = (Node*)malloc(sizeof(struct Node));
@@ -215,6 +222,7 @@ void generateNewData()
 }
 
 // ============================================================
+//ресет алгоритма
 void resetAlgorithmState()
 {
     g.pass          = 0;
@@ -250,6 +258,7 @@ void resetAlgorithmState()
 //    PhaseAction→ делаем сравнение/обмен и готовим следующий ход
 // ============================================================
 
+//Начало мигания а и б, передача статуса в g
 void startBlink(Node* a, Node* b)
 {
     g.comparing1 = a;
@@ -340,10 +349,11 @@ bool stepInsertion()
         // нужно ли вставлять элемент?
         if (g.jNode == nullptr) {
             // конец списка - конец сортировки
+            // сравнение последнего отсортированного нода с текущим
             if (!g.iNode || !g.iNode->next) {
                 return true;
             }
-            // сравнение последнего отсортированного нода с текущим
+
             g.minNode = g.iNode->next;
             startBlink(g.iNode, g.minNode); // мигание нодами перед сравнением
             return false;
@@ -391,8 +401,12 @@ bool stepInsertion()
 
         // B: мы внутри внутреннего цикла (проход current_place)
         if (g.jNode != g.minNode) {
+            //нашли ли мы место?
             if (!g.insertFound) {
+                //уведичиваем кол-во сравнений
                 g.comparisons++;
+                //если жинод больше миннода, то кандидат для вставки - число жинода, а число в жиноде - число миннода
+                //значит, мы нашли место(inserfound = true) и увелич-ем кол-во свапов
                 if (g.jNode->value > g.key) {
                     g.insertLastVal = g.jNode->value;
                     g.jNode->value = g.key;
@@ -400,13 +414,13 @@ bool stepInsertion()
                     g.swaps++;
                 }
             } else {
-                // сдвигаем элементы вправо
+                // если нашли, сдвигаем элементы вправо
                 int current_value = g.jNode->value;
                 g.jNode->value = g.insertLastVal;
                 g.insertLastVal = current_value;
                 g.swaps++;
             }
-            // ++ внутр указателя
+            // обновляем жиноду
             g.jNode = g.jNode->next;
             g.phase = PhaseMove;
             return false;
@@ -434,20 +448,26 @@ bool stepInsertion()
 
 void drawBars(QPainter &p, int w, int h)
 {
+    //заполнение прямоугольника цветом
     p.fillRect(0, 0, w, h, QColor(24, 24, 30));
 
+    //если нет головы или размер = 0, продолжать нельзя
     if (!g.head || g.size == 0) return;
 
+    //промежуток, ширина столбика
     int gap = 3;
     int barW = (w - 24) / g.size - gap;
     if (barW < 6) barW = 6;
-
+    //максимальная высота
     int maxH = h - 52;
     int x = 12;
 
+
     bool blinkOn = (g.blinkLeft % 2 == 1);
 
+    //проходимся по списку с головы до тех пор, пока сущ-ет текущий эл-т
     for (Node* node = g.head; node; node = node->next) {
+        //высота столбика
         int barH = (node->value * maxH) / g.maxValue;
         if (barH < 4) barH = 4;
         int y = h - barH - 32;
@@ -470,6 +490,7 @@ void drawBars(QPainter &p, int w, int h)
                 color = QColor(230, 60, 60);
         }
 
+        //рисуем скруглённый прямоугольник
         p.setBrush(color);
         p.setPen(Qt::NoPen);
         p.drawRoundedRect(x, y, barW, barH, 4, 4);
@@ -520,6 +541,7 @@ public:
         setWindowTitle("Визуализация сортировок — наглядные индексы (Qt 5.15)");
         resize(960, 660);
 
+
         comboAlgo = new QComboBox;
         comboAlgo->addItem("Bubble Sort");
         comboAlgo->addItem("Insertion Sort");
@@ -532,6 +554,7 @@ public:
         comboType->addItem("Почти отсортированный");
         comboType->addItem("Мало уникальных");
 
+        //инт
         spinMin = new QSpinBox;
         spinMin->setRange(1, 999);
         spinMin->setValue(5);
@@ -544,6 +567,7 @@ public:
 
         btnGenerate = new QPushButton("Сгенерировать");
 
+        //ползунок
         sliderSpeed = new QSlider(Qt::Horizontal);
         sliderSpeed->setRange(50, 800);
         sliderSpeed->setValue(220);
@@ -589,6 +613,7 @@ public:
 
         timer = new QTimer(this);
 
+        //коннект события с функцией
         connect(timer, &QTimer::timeout, this, &MainWindow::onTimer);
 
         connect(btnStart,    &QPushButton::clicked, this, &MainWindow::onStart);
@@ -599,6 +624,7 @@ public:
                 this, &MainWindow::onAlgoChanged);
         connect(sliderSpeed, &QSlider::valueChanged, this, &MainWindow::onSpeedChanged);
 
+        //"врождённые" значения
         g.head = nullptr;
         g.genMin = 5;
         g.genMax = 99;
@@ -606,7 +632,9 @@ public:
         g.speedMs = 220;
         g.algo = 0;
 
+        //случаная генерация
         generateNewData();
+        //обнуляем состояние алгоритма и обновляем визуал
         resetAlgorithmState();
         updateStats();
         canvas->update();
@@ -635,15 +663,18 @@ private slots:
         bool done = false;
 
         // Разберитесь, как работает оператор switch!!!!!!!
-
+        // свитч выполняет особые действия для каждого из кейсов, как если бы мы написали
+        //if (case==0) done = stepBubble(); только проще для чтения
         switch (g.algo) {
             case 0: done = stepBubble();     break;
             case 1: done = stepInsertion();
         }
 
+        //обновляем интерфейс
         updateStats();
         canvas->update();
 
+        //если закончили, в состояние указываем соответствующие параметры
         if (done) {
             g.finished = true;
             g.running  = false;
@@ -714,7 +745,7 @@ private:
     //Обновление статуса
     void updateStats()
     {
-        // что здесь объявляем????
+        // что здесь объявляем???? типы сортировок
         const char* names[] = {"Bubble", "Insertion"};
 
         statsLabel->setText(
